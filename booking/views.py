@@ -4,7 +4,7 @@ from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django.shortcuts import get_object_or_404
 
@@ -38,7 +38,7 @@ class ServiceOfferingViewSet(ModelViewSet):
     # )
 
     # serializer_class = ServiceOfferingSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         queryset = ServiceOffering.objects.all()
@@ -114,6 +114,29 @@ class AvailabilitySlotViewSet(ModelViewSet):
             "provider"
         ).order_by("start_at")
 
+
+class WhoAmIAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            "id": request.user.id,
+            "username": request.user.get_username(),
+            "is_authenticated": request.user.is_authenticated,
+            "authentication_type": (
+                type(request.successful_authenticator).__name__
+            ),
+        })
+
+
+
+
+
+
+
+
+# ====================== old ========================
+'''
 
 class ServicesListApiView(
     mixins.ListModelMixin,
@@ -197,3 +220,6 @@ class ServiceDetailV2APIView(generics.RetrieveUpdateAPIView):
 
     serializer_class = ServiceOfferingSerializer
     permission_classes = [AllowAny]
+
+
+'''
