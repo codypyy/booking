@@ -1,6 +1,6 @@
 from rest_framework import status, generics, mixins
 from rest_framework.decorators import action
-from rest_framework.exceptions import MethodNotAllowed
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 from rest_framework.response import Response
@@ -13,6 +13,7 @@ from booking.models import (
     ProviderProfile,
     AvailabilitySlot,
 )
+from booking.permissions import IsProviderOrReadOnly
 from booking.serializers import (
     ServiceOfferingSerializer,
     ServiceDetailSerializer,
@@ -38,7 +39,7 @@ class ServiceOfferingViewSet(ModelViewSet):
     # )
 
     # serializer_class = ServiceOfferingSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsProviderOrReadOnly]
     
     def get_queryset(self):
         queryset = ServiceOffering.objects.all()
@@ -46,7 +47,7 @@ class ServiceOfferingViewSet(ModelViewSet):
         if self.action in ["list", "retrieve"]:
             return queryset
 
-        return queryset.filter(is_active=True)
+        return queryset.filter(is_active=True, provider__user=self.request.user)
 
     def get_serializer_class(self):
         print("Current action:", self.action)
@@ -56,20 +57,23 @@ class ServiceOfferingViewSet(ModelViewSet):
         return ServiceOfferingSerializer
 
     def perform_create(self, serializer):
-        print("Creating service...")
-        provider = serializer.validated_data.get("provider")
+        try:
+            provider = ProviderProfile.objects.get(
+                user=self.request.user
+            )
+        except ProviderProfile.DoesNotExist:
+            raise PermissionDenied(
+                "Only providers can create services."
+            )
 
-        print("provider:", provider)
-        print("provider type:", type(provider))
-
-        serializer.save()
+        serializer.save(provider=provider)
 
     def destroy(self, request, *args, **kwargs):
         raise MethodNotAllowed("DELETE")
 
     @action(
         detail=True,
-        methods=["get"],
+        methods=["post"],
         url_path="deactivate"
     )
     def deactivate(self, request, pk=None):
@@ -104,15 +108,35 @@ class ProviderViewSet(ReadOnlyModelViewSet):
 
 
 class AvailabilitySlotViewSet(ModelViewSet):
-    permission_classes = [AllowAny]
+    permission_classes = [IsProviderOrReadOnly]
     serializer_class = AvailabilitySlotSerializer
 
     queryset = AvailabilitySlot.objects.all()
 
     def get_queryset(self):
-        return AvailabilitySlot.objects.select_related(
-            "provider"
+        queryset = AvailabilitySlot.objects.select_related(
+            "provider__user"
+        )
+
+        if self.action in ["list", "retrieve"]:
+            return queryset.filter(
+                is_active=True
+            ).order_by("start_at")
+
+        return queryset.filter(
+            provider__user=self.request.user
         ).order_by("start_at")
+
+    def perform_create(self, serializer):
+        try:
+            provider = ProviderProfile.objects.get(
+                user=self.request.user
+            )
+        except ProviderProfile.DoesNotExist:
+            raise PermissionDenied(
+                "Only providers can create slots."
+            )
+        serializer.save(provider=provider)
 
 
 class WhoAmIAPIView(APIView):

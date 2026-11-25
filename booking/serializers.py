@@ -24,10 +24,13 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
 
 
 class ServiceOfferingSerializer(serializers.ModelSerializer):
+    # provider = serializers.PrimaryKeyRelatedField(
+    #     queryset=ProviderProfile.objects.all(),
+    #     allow_null=True,
+    #     required=False,
+    # )
     provider = serializers.PrimaryKeyRelatedField(
-        queryset=ProviderProfile.objects.all(),
-        allow_null=True,
-        required=False,
+        read_only=True
     )
 
     class Meta:
@@ -120,6 +123,10 @@ class ProviderDetailSerializer(
 
 
 class AvailabilitySlotSerializer(serializers.ModelSerializer):
+    provider = serializers.PrimaryKeyRelatedField(
+        read_only=True
+    )
+
     class Meta:
         model = AvailabilitySlot
         fields = [
@@ -129,7 +136,7 @@ class AvailabilitySlotSerializer(serializers.ModelSerializer):
             "end_at",
             "is_active",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "provider"]
 
     def validate(self, attrs):
         start = attrs.get(
