@@ -1,4 +1,5 @@
-from rest_framework import status, generics, mixins
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status, generics, mixins, filters
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.views import APIView
@@ -8,11 +9,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django.shortcuts import get_object_or_404
 
+from booking.filters import ServiceOfferingFilter
 from booking.models import (
     ServiceOffering,
     ProviderProfile,
     AvailabilitySlot,
 )
+from booking.pagination import ServiceOfferingPagination
 from booking.permissions import IsProviderOrReadOnly
 from booking.serializers import (
     ServiceOfferingSerializer,
@@ -40,6 +43,7 @@ class ServiceOfferingViewSet(ModelViewSet):
 
     # serializer_class = ServiceOfferingSerializer
     permission_classes = [IsProviderOrReadOnly]
+    pagination_class = ServiceOfferingPagination
     
     def get_queryset(self):
         queryset = ServiceOffering.objects.all()
@@ -71,6 +75,12 @@ class ServiceOfferingViewSet(ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         raise MethodNotAllowed("DELETE")
 
+    def list(self, request, *args, **kwargs):
+        print("query param", request.query_params)
+        print("search:", request.query_params.get("search"))
+
+        return super().list(request, *args, **kwargs)
+
     @action(
         detail=True,
         methods=["post"],
@@ -86,6 +96,31 @@ class ServiceOfferingViewSet(ModelViewSet):
             {"message": "Serivice deactivated."},
             status=status.HTTP_200_OK
         )
+
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter
+    ]
+
+    filterset_class = ServiceOfferingFilter
+
+    search_fields = [
+        "title",
+        "description"
+    ]
+
+    ordering_fields = [
+        "price",
+        "title",
+        "created_at"
+    ]
+
+    ordering = [
+        "-created_at",
+        "-id"
+    ]
+
 
 
 class ProviderViewSet(ReadOnlyModelViewSet):
