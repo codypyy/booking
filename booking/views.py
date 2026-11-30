@@ -1,5 +1,5 @@
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import status, generics, mixins, filters
+from rest_framework import status, generics, mixins, filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.views import APIView
@@ -14,6 +14,7 @@ from booking.models import (
     ServiceOffering,
     ProviderProfile,
     AvailabilitySlot,
+    Reservation
 )
 from booking.pagination import ServiceOfferingPagination
 from booking.permissions import IsProviderOrReadOnly
@@ -23,6 +24,8 @@ from booking.serializers import (
     ProviderProfileSerializer,
     ProviderDetailSerializer,
     AvailabilitySlotSerializer,
+    ReservationSerializer,
+    ReservationCreateSerializer
 )
 
 
@@ -122,7 +125,6 @@ class ServiceOfferingViewSet(ModelViewSet):
     ]
 
 
-
 class ProviderViewSet(ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
 
@@ -188,8 +190,52 @@ class WhoAmIAPIView(APIView):
         })
 
 
+class ReservationViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet
+):
+    permission_classes = [IsAuthenticated]
 
+    def get_queryset(self):
+        return (
+            Reservation.objects.filter(
+                customer=self.request.user
+            ).select_related(
+                "service",
+                "slot",
+                "customer"
+            ).order_by(
+                "-created_at",
+                "-id"
+            )
+        )
 
+    def get_serializer_class(self):
+        if self.action == "create":
+            return ReservationCreateSerializer
+
+        return ReservationSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        reservation = serializer.save()
+
+        response_serializer = ReservationSerializer(
+            resavation,
+            context=self.get_serializer_context()
+        )
+
+        return Response(
+            response_serializer.data,
+            stauts=status.HTTP_201_CREATED
+        )
 
 
 

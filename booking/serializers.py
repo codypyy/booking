@@ -3,7 +3,12 @@ from rest_framework import serializers
 from booking.models import (
     ServiceOffering,
     ProviderProfile,
-    AvailabilitySlot
+    AvailabilitySlot,
+    Reservation
+)
+from booking.services import (
+    BookingError,
+    create_reservation
 )
 
 
@@ -92,7 +97,6 @@ class ServiceDetailSerializer(
         ]
 
 
-
 class ServiceSummarySerializer(
     serializers.ModelSerializer
 ):
@@ -119,7 +123,6 @@ class ProviderDetailSerializer(
             ProviderProfileSerializer.Meta.fields
             + ["services"]
         )
-
 
 
 class AvailabilitySlotSerializer(serializers.ModelSerializer):
@@ -155,3 +158,55 @@ class AvailabilitySlotSerializer(serializers.ModelSerializer):
                 })
 
         return attrs
+
+
+class ReservationSerializer(serializers.ModelSerializer):
+    service_title = serializers.CharField(
+        source="service.title",
+        read_only=True
+    )
+
+    class Meta:
+        model = Reservation
+        fields = [
+            "id",
+            "customer",
+            "service",
+            "service_title",
+            "slot",
+            "start_at",
+            "end_at",
+            "total_price",
+            "status",
+            "created_at"
+        ]
+        read_only_fields = fields
+
+
+class ReservationCreateSerializer(serializers.Serializer):
+
+    service = serializers.PrimaryKeyRelatedField(
+        queryset=ServiceOffering.objects.filter(is_active=True)
+    )
+
+    slot = serializers.PrimaryKeyRelatedField(
+        queryset=AvailabilitySlot.objects.filter(is_active=True)
+    )
+    start_at = serializers.DateTimeField()
+
+    def create(self, validated_data):
+        request = self.context["request"]
+
+        try:
+            reservation = create_reservation(
+                customer=request.user,
+                service=validated_data["service"],
+                slot=validated_data["slot"],
+                start_at=validated_data["start_at"],
+            )
+        except BookingError as exc:
+            raise serializers.ValidationError({
+                "detail": str(exc)
+            })
+
+        return reservation

@@ -9,6 +9,8 @@ from booking.views import (
     ServiceOfferingViewSet,
     ProviderViewSet, 
     AvailabilitySlotViewSet,
+
+    ReservationViewSet,
 )
 
 router = DefaultRouter()
@@ -29,6 +31,12 @@ router.register(
     r"slots",
     AvailabilitySlotViewSet,
     basename="slot",
+)
+
+router.register(
+    r"reservation",
+    ReservationViewSet,
+    basename="reservation",
 )
 
 urlpatterns = [
