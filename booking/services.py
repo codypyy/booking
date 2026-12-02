@@ -1,3 +1,5 @@
+import time
+
 from datetime import timedelta
 
 from django.utils import timezone
@@ -31,7 +33,7 @@ def create_reservation(*, customer, service, slot, start_at):
             "This slot is not active."
         )
 
-    if service.provider_id != slot.provider:
+    if service.provider_id != slot.provider_id:
         raise BookingError(
             "Service and slot must have the same provider."
         )
@@ -66,12 +68,14 @@ def create_reservation(*, customer, service, slot, start_at):
         status=Reservation.Status.CONFIRMED,
         start_at__lt=end_at,
         end_at__gt=start_at
-    ).exsits()
+    ).exists()
 
     if has_overlap:
         raise BookingError(
             "The time is already reserved."
         )
+
+    time.sleep(3)
 
     reservation = Reservation.objects.create(
         customer=customer,
