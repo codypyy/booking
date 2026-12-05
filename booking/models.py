@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.db import models
+from django.db.models import F, Q
 
 
 class ProviderProfile(models.Model):
@@ -108,6 +109,28 @@ class Reservation(models.Model):
         default=Status.CONFIRMED
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_at__gt=F("start_at")),
+                name="reservation_end_after_start",
+            ),
+            models.CheckConstraint(
+                condition=Q(total_price__gte=0),
+                name="reservation_non_negative_price",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        "confirmed",
+                        "cancelled",
+                        "completed",
+                    ]
+                ),
+                name="reservation_valid_status",
+            ),
+        ]
 
     def __str__(self):
         return f"Reservation #(self.pk)"

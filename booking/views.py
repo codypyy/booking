@@ -6,6 +6,10 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.exceptions import (
+    APIException,
+    ValidationError,
+)
 
 from django.shortcuts import get_object_or_404
 
@@ -27,6 +31,17 @@ from booking.serializers import (
     ReservationSerializer,
     ReservationCreateSerializer
 )
+from booking.services import (
+    BookingConflict,
+    BookingError,
+    cancel_reservation
+)
+
+
+class ConflictException(APIException):
+    status_code = 409
+    default_detail = "Booking conflict."
+    default_code = "conflict"
 
 
 class HealthCheckAPIView(APIView):
@@ -237,6 +252,34 @@ class ReservationViewSet(
             stauts=status.HTTP_201_CREATED
         )
 
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="cancel",
+    )
+    def cancel(self, request, pk=None):
+        reservation = self.get_object()
+
+        try:
+            reservation = cancel_reservation(
+                reservation=reservation,
+                customer=request.user,
+            )
+
+        except BookingConflict as exc:
+            raise ConflictException(str(exc))
+
+        except BookingError as exc:
+            raise ValidationError(str(exc))
+
+        return Response(
+            {
+                "id": reservation.pk,
+                "status": reservation.status,
+                "message": "Reservation cancelled.",
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 
