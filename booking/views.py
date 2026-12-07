@@ -13,6 +13,7 @@ from rest_framework.exceptions import (
 
 from django.shortcuts import get_object_or_404
 
+from booking.exceptions import ConflictException
 from booking.filters import ServiceOfferingFilter
 from booking.models import (
     ServiceOffering,
@@ -36,12 +37,6 @@ from booking.services import (
     BookingError,
     cancel_reservation
 )
-
-
-class ConflictException(APIException):
-    status_code = 409
-    default_detail = "Booking conflict."
-    default_code = "conflict"
 
 
 class HealthCheckAPIView(APIView):
@@ -243,13 +238,13 @@ class ReservationViewSet(
         reservation = serializer.save()
 
         response_serializer = ReservationSerializer(
-            resavation,
+            reservation,
             context=self.get_serializer_context()
         )
 
         return Response(
             response_serializer.data,
-            stauts=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED
         )
 
     @action(

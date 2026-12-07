@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from booking.exceptions import ConflictException
 from booking.models import (
     ServiceOffering,
     ProviderProfile,
@@ -7,6 +8,7 @@ from booking.models import (
     Reservation
 )
 from booking.services import (
+    BookingConflict,
     BookingError,
     create_reservation
 )
@@ -204,6 +206,8 @@ class ReservationCreateSerializer(serializers.Serializer):
                 slot=validated_data["slot"],
                 start_at=validated_data["start_at"],
             )
+        except BookingConflict as exc:
+            raise ConflictException(str(exc))
         except BookingError as exc:
             raise serializers.ValidationError({
                 "detail": str(exc)

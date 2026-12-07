@@ -2,11 +2,14 @@ import time
 
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
 from booking.models import Reservation, ServiceOffering, ProviderProfile, AvailabilitySlot
 
+
+User = get_user_model()
 
 class BookingError(Exception):
     pass
@@ -18,6 +21,11 @@ class BookingConflict(BookingError):
 
 @transaction.atomic
 def create_reservation(*, customer, service, slot, start_at):
+    try:
+        customer_pk = int(customer)
+        customer = User.objects.get(pk=customer_pk)
+    except:
+        pass
 
     if not customer.is_authenticated:
         raise BookingError(
@@ -94,7 +102,7 @@ def create_reservation(*, customer, service, slot, start_at):
     ).exists()
 
     if has_overlap:
-        raise BookingError(
+        raise BookingConflict(
             "The time is already reserved."
         )
 
