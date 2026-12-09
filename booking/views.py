@@ -1,4 +1,6 @@
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
+
 from rest_framework import status, generics, mixins, filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
@@ -30,7 +32,8 @@ from booking.serializers import (
     ProviderDetailSerializer,
     AvailabilitySlotSerializer,
     ReservationSerializer,
-    ReservationCreateSerializer
+    ReservationCreateSerializer,
+    ReservationCancelResponseSerializer
 )
 from booking.services import (
     BookingConflict,
@@ -247,6 +250,17 @@ class ReservationViewSet(
             status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(
+        summary="Cancel a reservation",
+        description="Cancel an upcoming reservation.",
+        request=None,
+        responses={
+            200: ReservationCancelResponseSerializer,
+            401: None,
+            404: None,
+            409: None,
+        },
+    )
     @action(
         detail=True,
         methods=["post"],

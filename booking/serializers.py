@@ -214,3 +214,11 @@ class ReservationCreateSerializer(serializers.Serializer):
             })
 
         return reservation
+
+
+class ReservationCancelResponseSerializer(
+    serializers.Serializer
+):
+    id = serializers.IntegerField()
+    status = serializers.CharField()
+    message = serializers.CharField()

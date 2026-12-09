@@ -132,5 +132,16 @@ class Reservation(models.Model):
             ),
         ]
 
+        indexes = [
+            models.Index(
+                fields=[
+                    "customer",
+                    "status",
+                    "-start_at",
+                ],
+                name="res_cust_status_start_idx",
+            ),
+        ]
+
     def __str__(self):
         return f"Reservation #(self.pk)"
